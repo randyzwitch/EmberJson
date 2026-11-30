@@ -35,7 +35,7 @@ struct Decimal(Copyable, Movable):
         if self.num_digits == 0 or self.decimal_point < 0:
             return 0
         elif self.decimal_point > 18:
-            return UInt64.MAX
+            return UInt64.max
 
         var dp = UInt32(self.decimal_point)
         var n: UInt64 = 0

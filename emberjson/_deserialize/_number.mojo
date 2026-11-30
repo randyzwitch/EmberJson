@@ -232,6 +232,8 @@ def _scan_integer_part[
             past three digits, and the fraction's wide read then starts
             sooner. Only the speed differs, never what is accepted.
         sse: See `ingest_digits`.
+        validate_only: Skip the digits (`skip_digits`) rather than read
+            them, so the returned `i` is meaningless.
     """
     var start = p.p
     var neg = p.unsafe_get() == `-`
@@ -427,7 +429,7 @@ def _parse_raw_number_general[
     # which then exceeds Int64.MAX; at or above 2^64 it wrapped to below
     # 2*10^19 - 2^64 < 2^63.
     var longest_digit_count = select(n.neg, 19, 20)
-    comptime SIGNED_OVERFLOW = UInt64(Int64.MAX)
+    comptime SIGNED_OVERFLOW = UInt64(Int64.max)
     var overflow = n.digit_count > longest_digit_count
     if not overflow and n.digit_count == longest_digit_count:
         if n.neg:
@@ -533,11 +535,11 @@ def number_to_int[
 
     comptime if DT.is_signed():
         # A negative value may reach one past `MAX`: `MIN`'s magnitude.
-        if unlikely(mag > Scalar[DT].MAX.cast[acc]() + Scalar[acc](Int(n.neg))):
+        if unlikely(mag > Scalar[DT].max.cast[acc]() + Scalar[acc](Int(n.neg))):
             raise int_overflow()
         return select(n.neg, ~mag + 1, mag).cast[DT]()
     else:
-        if unlikely(mag > Scalar[DT].MAX.cast[acc]()):
+        if unlikely(mag > Scalar[DT].max.cast[acc]()):
             raise int_overflow()
         if unlikely(n.neg):
             raise found_negative()
@@ -550,8 +552,8 @@ def _long_magnitude[
 ](digits: BytePtr, count: Int) raises DeserializationError -> Scalar[acc]:
     """The value of the `count` (already scanned) digits at `digits`,
     which do not fit `NumberParts.i`'s 19."""
-    comptime MAX_VAL = Scalar[acc].MAX // 10
-    comptime MAX_REM = Scalar[acc].MAX % 10
+    comptime MAX_VAL = Scalar[acc].max // 10
+    comptime MAX_REM = Scalar[acc].max % 10
     var v = Scalar[acc](0)
     for k in range(count):
         var d = (digits[unsafe_offset=k] - `0`).cast[acc]()

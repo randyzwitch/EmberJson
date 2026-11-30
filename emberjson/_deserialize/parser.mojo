@@ -220,7 +220,7 @@ struct Parser[origin: ImmOrigin, options: ParseOptions = ParseOptions()]:
     def __init__(
         out self: Parser[Self.origin, Self.options], ref[Self.origin] s: String
     ):
-        self = {StringSlice(s)}
+        self = {StringSpan(s)}
 
     @implicit
     def __init__(
@@ -229,7 +229,7 @@ struct Parser[origin: ImmOrigin, options: ParseOptions = ParseOptions()]:
         self = {StaticString(s)}
 
     @implicit
-    def __init__(out self, s: StringSlice[Self.origin]):
+    def __init__(out self, s: StringSpan[Self.origin]):
         self = {ptr = s.unsafe_ptr(), length = s.byte_length()}
 
     @implicit
@@ -1201,7 +1201,7 @@ def minify(s: String, out out_str: String) raises:
             length += Int(block.quote_index() + 1)
             if unlikely(Int(ptr) + length > Int(end)):
                 raise "Invalid JSON, unterminated string"
-            out_str += StringSlice(
+            out_str += StringSpan(
                 unsafe_from_utf8=Span[Byte, ptr.origin](
                     unsafe_ptr=ptr, length=length
                 )
@@ -1215,7 +1215,7 @@ def minify(s: String, out out_str: String) raises:
             var valid_bits = count_trailing_zeros(~get_non_space_bits(chunk))
             if quotes != 0:
                 valid_bits = min(valid_bits, count_trailing_zeros(quotes))
-            out_str += StringSlice(
+            out_str += StringSpan(
                 unsafe_from_utf8=Span[Byte, ptr.origin](
                     unsafe_ptr=ptr, length=Int(valid_bits)
                 )

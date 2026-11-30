@@ -133,7 +133,7 @@ struct Value(JsonValue, Sized):
     def __init__(out self, v: IntLiteral):
         if v < 0:
             self._data = Int64(v)
-        elif UInt64(v) > Int64.MAX.cast[DType.uint64]():
+        elif UInt64(v) > Int64.max.cast[DType.uint64]():
             self._data = UInt64(v)
         else:
             self._data = Int64(v)
@@ -184,7 +184,7 @@ struct Value(JsonValue, Sized):
         Raises:
             If the string represents an invalid JSON document.
         """
-        self = Self(parse_bytes=StringSlice(parse_string).as_bytes())
+        self = Self(parse_bytes=StringSpan(parse_string).as_bytes())
 
     @always_inline
     def __init__(out self, *, parse_bytes: ByteView[mut=False, ...]) raises:
