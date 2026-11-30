@@ -152,11 +152,17 @@ def _structural_index[
             64-byte chunks may always be loaded. Otherwise the final
             partial chunk is staged through a zeroed stack buffer and the
             input is never read past `input_len`.
+        with_flags: Also record every backslash offset in `backslashes`
+            and set `INDEX_HAS_BACKSLASH` in `flags` when there is one.
+        o: Origin of `out_ptr`.
 
     Args:
         ptr: Start of the JSON input.
         input_len: Length of the JSON input in bytes.
         out_ptr: The output buffer.
+        backslashes: Receives the ascending offset of every backslash,
+            when `with_flags` is set.
+        flags: Receives the `INDEX_*` bits, when `with_flags` is set.
     """
     comptime if _X86_STAGE1:
         # The interpreter takes the loop below: its kernels all have
