@@ -323,9 +323,9 @@ struct EmberJsonCursor[
         out self: EmberJsonCursor[Self.origin, Self.options],
         ref[Self.origin] s: String,
     ):
-        self = Self(StringSlice(s).as_bytes())
+        self = Self(StringSpan(s).as_bytes())
 
-    def __init__(out self, s: StringSlice[Self.origin]):
+    def __init__(out self, s: StringSpan[Self.origin]):
         self = Self(s.as_bytes())
 
     def __init__(out self, var b: Span[Byte, Self.origin]):
@@ -359,7 +359,7 @@ struct EmberJsonCursor[
             self.n = len(self.positions)
         self.next_bs = Int(self.backslashes.unsafe_ptr()[]) if len(
             self.backslashes
-        ) else Int.MAX
+        ) else Int.max
         # The sentinel slot (the count is at most the input's length, so
         # an inline index has room). Offset 0 is in bounds: the input is
         # not empty.
@@ -576,9 +576,9 @@ struct EmberJsonCursor[
         scalar readers do: the index marks only where a scalar STARTS, so a
         tail glued to one (`12x`) has no entry and nothing else sees it. An
         entry right at `end_off` is a structural the next read validates,
-        so the bytes are loaded only when none is there. (A byte after a
+        so the bytes are loaded only when none is there. A byte after a
         string or container is left to the next read: it is only glued to
-        a scalar.)"""
+        a scalar."""
         while self.i < self.n and self.peek_off() < end_off:
             self.advance()
         if self.peek_off() != end_off and self.p.data.dist() > 0:
@@ -625,7 +625,7 @@ struct EmberJsonCursor[
                 Int(
                     self.backslashes.unsafe_ptr()[unsafe_offset=self.bs_i]
                 ) if self.bs_i
-                < len(self.backslashes) else Int.MAX
+                < len(self.backslashes) else Int.max
             )
         return self.next_bs >= end
 
@@ -833,7 +833,7 @@ struct EmberJsonCursor[
         """
         if self.plain(open + 1, close):
             var idx = field_index[T](
-                StringSlice(
+                StringSpan(
                     unsafe_from_utf8=Span(
                         unsafe_ptr=self.p.data.start.unsafe_offset(open + 1),
                         length=close - open - 1,
@@ -1264,7 +1264,7 @@ def from_json[
     //,
     T: Movable & Deinitable,
     options: ParseOptions = ParseOptions(),
-](s: StringSlice[o], out result: T) raises DeserializationError:
+](s: StringSpan[o], out result: T) raises DeserializationError:
     """Deserializes `s` into `T` through emberserde's framework, driven by
     `EmberJsonDeserializer`.
 

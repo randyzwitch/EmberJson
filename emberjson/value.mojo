@@ -1,3 +1,4 @@
+# Modified for dataframe_mojo: Mojo 1.3 nightly API compatibility.
 from .object import Object
 from .array import Array
 from .utils import (
@@ -61,7 +62,9 @@ struct Null(JsonValue, TrivialRegisterPassable):
     def write_repr_to(self, mut writer: Some[Writer]):
         writer.write("Null()")
 
-    def to_python_object(self) raises -> PythonObject:
+    comptime ConversionToPythonErrorType = Error
+
+    def to_python_object(var self) raises -> PythonObject:
         return {}
 
     def serialize(self, mut s: Some[Serializer]) raises SerializationError:
@@ -130,7 +133,7 @@ struct Value(JsonValue, Sized):
     def __init__(out self, v: IntLiteral):
         if v < 0:
             self._data = Int64(v)
-        elif UInt64(v) > Int64.MAX.cast[DType.uint64]():
+        elif UInt64(v) > Int64.max.cast[DType.uint64]():
             self._data = UInt64(v)
         else:
             self._data = Int64(v)
@@ -181,7 +184,7 @@ struct Value(JsonValue, Sized):
         Raises:
             If the string represents an invalid JSON document.
         """
-        self = Self(parse_bytes=StringSlice(parse_string).as_bytes())
+        self = Self(parse_bytes=StringSpan(parse_string).as_bytes())
 
     @always_inline
     def __init__(out self, *, parse_bytes: ByteView[mut=False, ...]) raises:
@@ -356,7 +359,7 @@ struct Value(JsonValue, Sized):
         return self.isa[Null]()
 
     @always_inline
-    def get[T: Copyable](ref self) -> ref[self._data] T:
+    def get[T: Copyable](ref self) -> ref[self._data.unsafe_get[T]()] T:
         constrain_json_type[T]()
         return self._data.unsafe_get[T]()
 
@@ -379,7 +382,7 @@ struct Value(JsonValue, Sized):
         return Null()
 
     @always_inline
-    def string(ref self) -> ref[self._data] String:
+    def string(ref self) -> ref[self._data.unsafe_get[String]()] String:
         return self.get[String]()
 
     @always_inline
@@ -391,11 +394,11 @@ struct Value(JsonValue, Sized):
         return self.get[Bool]()
 
     @always_inline
-    def object(ref self) -> ref[self._data] Object:
+    def object(ref self) -> ref[self._data.unsafe_get[Object]()] Object:
         return self.get[Object]()
 
     @always_inline
-    def array(ref self) -> ref[self._data] Array:
+    def array(ref self) -> ref[self._data.unsafe_get[Array]()] Array:
         return self.get[Array]()
 
     def write_to(self, mut writer: Some[Writer]):
@@ -477,7 +480,9 @@ struct Value(JsonValue, Sized):
         # (`EmberJsonDeserializer`) declares `comptime Value = Value`.
         return rebind_var[Self](d.deserialize_any())
 
-    def to_python_object(self) raises -> PythonObject:
+    comptime ConversionToPythonErrorType = Error
+
+    def to_python_object(var self) raises -> PythonObject:
         if self.is_int():
             return PythonObject(self.int())
         elif self.is_uint():
@@ -491,9 +496,9 @@ struct Value(JsonValue, Sized):
         elif self.is_null():
             return PythonObject()
         elif self.is_object():
-            return self.object().to_python_object()
+            return self.object().copy().to_python_object()
         elif self.is_array():
-            return self.array().to_python_object()
+            return self.array().copy().to_python_object()
         else:
             abort("Unreachable: to_python_object")
 

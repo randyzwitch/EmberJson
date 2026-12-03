@@ -1,6 +1,7 @@
+# Modified for dataframe_mojo: Mojo 1.3 nightly API compatibility.
 from ._serde.deserializer import from_json_bytes
 from .value import Value
-from std.hashlib import Hasher
+from std.hash import Hasher
 
 # The free function `serialize` is aliased below because `Lazy` declares a
 # method of the same name.
@@ -130,10 +131,10 @@ struct Lazy[
 
     def unsafe_as_string_slice(
         self,
-    ) -> StringSlice[Self.origin]:
+    ) -> StringSpan[Self.origin]:
         # TODO: Use where clause when that actually works
         comptime assert Self.T == String
-        return StringSlice(unsafe_from_utf8=self._data[1 : len(self._data) - 1])
+        return StringSpan(unsafe_from_utf8=self._data[1 : len(self._data) - 1])
 
 
 comptime LazyString[origin: ImmOrigin] = Lazy[String, origin, RawKind.Str]

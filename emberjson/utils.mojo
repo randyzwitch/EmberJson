@@ -1,3 +1,4 @@
+# Modified for dataframe_mojo: Mojo 1.3 nightly origin compatibility.
 from std.bit import count_trailing_zeros
 from std.memory.unsafe import pack_bits
 from .constants import ` `, `\n`, `\t`, `\r`, `\b`, `\f`, `"`, `\\`
@@ -186,9 +187,9 @@ struct PaddedBuffer(Movable):
         self._len = n
 
     @always_inline
-    def span(ref self) -> ByteView[origin_of(self._data)]:
+    def span(ref self) -> ByteView[type_of(self._data.unsafe_ptr()).origin]:
         """The logical input: `len` bytes, with readable NUL padding after."""
-        return Span[Byte, origin_of(self._data)](
+        return Span[Byte, type_of(self._data.unsafe_ptr()).origin](
             unsafe_ptr=self._data.unsafe_ptr(), length=self._len
         )
 
@@ -198,7 +199,7 @@ comptime StackArray[T: Copyable & Deinitable, size: Int] = StdArray[T, size]
 
 @always_inline
 def will_overflow(i: UInt64) -> Bool:
-    return i > UInt64(Int64.MAX)
+    return i > UInt64(Int64.max)
 
 
 def write(out s: String, v: Some[JsonValue]):
@@ -214,8 +215,8 @@ def is_space(char: Byte) -> Bool:
 
 
 @always_inline
-def to_string(b: ByteView[_]) -> StringSlice[b.origin]:
-    return StringSlice(unsafe_from_utf8=b)
+def to_string(b: ByteView[_]) -> StringSpan[b.origin]:
+    return StringSpan(unsafe_from_utf8=b)
 
 
 @always_inline
@@ -286,10 +287,10 @@ def _needs_escape(bytes: Span[Byte, _], n: Int) -> Bool:
 
 @always_inline
 def write_escaped_string(s: String, mut writer: Some[Writer]):
-    write_escaped_string(StringSlice(s), writer)
+    write_escaped_string(StringSpan(s), writer)
 
 
-def write_escaped_string(s: StringSlice, mut writer: Some[Writer]):
+def write_escaped_string(s: StringSpan, mut writer: Some[Writer]):
     var bytes = s.as_bytes()
     var n = s.byte_length()
 
@@ -319,7 +320,7 @@ def write_escaped_string(s: StringSlice, mut writer: Some[Writer]):
             var pos = Int(count_trailing_zeros(bits))
             if i + pos > start:
                 writer.write_string(
-                    StringSlice(unsafe_from_utf8=bytes[start : i + pos])
+                    StringSpan(unsafe_from_utf8=bytes[start : i + pos])
                 )
             start = i + pos + 1
             _handle_escape(ptr[unsafe_offset=i + pos], writer)
@@ -331,14 +332,14 @@ def write_escaped_string(s: StringSlice, mut writer: Some[Writer]):
         if c == `"` or c == `\\` or c < 32:
             if i > start:
                 writer.write_string(
-                    StringSlice(unsafe_from_utf8=bytes[start:i])
+                    StringSpan(unsafe_from_utf8=bytes[start:i])
                 )
             start = i + 1
             _handle_escape(c, writer)
         i += 1
 
     if start < n:
-        writer.write_string(StringSlice(unsafe_from_utf8=bytes[start:n]))
+        writer.write_string(StringSpan(unsafe_from_utf8=bytes[start:n]))
 
     writer.write_string('"')
 
