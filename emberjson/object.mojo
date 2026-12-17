@@ -1,4 +1,3 @@
-# Modified for dataframe_mojo: Mojo 1.3 nightly API compatibility.
 from .value import Value
 from std.collections import Dict, List
 from std.sys.intrinsics import unlikely
@@ -242,10 +241,12 @@ struct Object(JsonValue, Sized):
     @always_inline
     def __init__(out self, *, parse_string: String) raises:
         var v = Value(parse_string=parse_string)
-        if not v.is_object():
-            raise Error("Expected a JSON object")
         self = Self()
-        swap(self, v.object())
+        match v:
+            case .object(ref obj):
+                swap(self, obj)
+            case _:
+                raise Error("Expected a JSON object")
 
     @always_inline
     def _find_entry(self, h: UInt64, key: String) -> Int:
@@ -415,10 +416,12 @@ struct Object(JsonValue, Sized):
             type_of(d), SelfDescribingDeserializer
         ), "Object requires a self-describing deserializer"
         var v = rebind_var[Value](d.deserialize_any())
-        if not v.is_object():
-            raise expected_value("an object")
         var obj = Self()
-        swap(obj, v.object())
+        match v:
+            case .object(ref o):
+                swap(obj, o)
+            case _:
+                raise expected_value("an object")
         return obj^
 
     def write_to(self, mut writer: Some[Writer]):
@@ -449,8 +452,8 @@ struct Object(JsonValue, Sized):
 
     comptime ConversionToPythonErrorType = Error
 
-    def to_python_object(var self) raises -> PythonObject:
+    def to_python_object(self) raises -> PythonObject:
         var d = Python.dict()
         for item in self.items():
-            d[PythonObject(item.key)] = item.value.copy().to_python_object()
+            d[PythonObject(item.key)] = item.value.to_python_object()
         return d

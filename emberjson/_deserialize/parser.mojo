@@ -1,4 +1,3 @@
-# Modified for dataframe_mojo: Mojo 1.3 nightly API compatibility.
 from emberjson.utils import (
     CheckedPointer,
     BytePtr,
@@ -215,12 +214,6 @@ struct Parser[origin: ImmOrigin, options: ParseOptions = ParseOptions()]:
     # deserializers share one `Parser` and count their containers here too,
     # so a `Value` or skipped field nests from its enclosing struct's depth.
     var depth: Int
-
-    @implicit
-    def __init__(
-        out self: Parser[Self.origin, Self.options], ref[Self.origin] s: String
-    ):
-        self = {StringSpan(s)}
 
     @implicit
     def __init__(
@@ -1144,14 +1137,14 @@ def minify(s: String, out out_str: String) raises:
     @always_inline
     def _load_chunk(
         p: type_of(ptr), cond: Bool
-    ) {imm ptr, imm end} -> SIMD[DType.uint8, SIMD8_WIDTH]:
+    ) {end} -> SIMD[DType.uint8, SIMD8_WIDTH]:
         if cond:
-            return ptr.unsafe_load[width=SIMD8_WIDTH]()
+            return p.unsafe_load[width=SIMD8_WIDTH]()
         else:
             var chunk = SIMD[DType.uint8, SIMD8_WIDTH](` `)
 
-            for i in range(Int(end) - Int(ptr)):
-                chunk[i] = ptr[unsafe_offset=i]
+            for i in range(Int(end) - Int(p)):
+                chunk[i] = p[unsafe_offset=i]
             return chunk
 
     while ptr < end:

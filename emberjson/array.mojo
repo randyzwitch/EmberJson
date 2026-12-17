@@ -1,4 +1,3 @@
-# Modified for dataframe_mojo: Mojo 1.3 nightly API compatibility.
 from .value import Value
 from .traits import JsonValue
 from std.python import PythonObject, Python
@@ -77,10 +76,12 @@ struct Array(JsonValue, Sized):
     @always_inline
     def __init__(out self: Array, *, parse_string: String) raises:
         var v = Value(parse_string=parse_string)
-        if not v.is_array():
-            raise Error("Expected a JSON array")
         self = Self()
-        swap(self, v.array())
+        match v:
+            case .array(ref arr):
+                swap(self, arr)
+            case _:
+                raise Error("Expected a JSON array")
 
     @always_inline
     def __getitem__(ref self, ind: Some[Indexer]) -> ref[self._data[ind]] Value:
@@ -176,8 +177,8 @@ struct Array(JsonValue, Sized):
 
     comptime ConversionToPythonErrorType = Error
 
-    def to_python_object(var self) raises -> PythonObject:
+    def to_python_object(self) raises -> PythonObject:
         var l = Python.list()
         for ref item in self._data:
-            l.append(item.copy().to_python_object())
+            l.append(item.to_python_object())
         return l

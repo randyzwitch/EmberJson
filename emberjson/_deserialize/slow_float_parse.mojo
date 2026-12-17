@@ -1,4 +1,3 @@
-# Modified for dataframe_mojo: Mojo 1.3 nightly API compatibility.
 from ._parser_helper import (
     `-`,
     `+`,

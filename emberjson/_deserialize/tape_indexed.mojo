@@ -1,4 +1,3 @@
-# Modified for dataframe_mojo: Mojo 1.3 nightly API compatibility.
 """Index-driven tape builder: simdjson's stage 2 over our stage-1 index.
 
 A port of simdjson's stage-2 document walker (Langdale & Lemire,
@@ -273,7 +272,9 @@ def _walk_tape_from_index[
         idx = idx.unsafe_offset(1)
 
     @always_inline
-    def visit_string(off: Int, out arena_off: Int) raises DeserializationError {mut idx, imm base, imm p, mut sink}:
+    def visit_string(
+        off: Int, out arena_off: Int
+    ) raises DeserializationError {mut idx, base, p, mut sink}:
         """The string opening at `off`: its closing quote is the next
         structural (escaped quotes are masked out of the index)."""
         var close = Int(idx[])
@@ -296,7 +297,9 @@ def _walk_tape_from_index[
         sink.tape.append(_pack_word(TapeTag.STRING, UInt64(arena_off)))
 
     @always_inline
-    def visit_primitive(b: Byte, off: Int) raises DeserializationError {mut visit_string, mut p, mut sink, imm base}:
+    def visit_primitive(
+        b: Byte, off: Int
+    ) raises DeserializationError {visit_string, mut p, base, mut sink}:
         if b == `"`:
             _ = visit_string(off)
         elif is_numerical_component(b):
@@ -327,7 +330,9 @@ def _walk_tape_from_index[
             raise invalid_value(b)
 
     @always_inline
-    def emit_empty(open_tag: Byte, close_tag: Byte) raises DeserializationError {imm depth, mut sink}:
+    def emit_empty(
+        open_tag: Byte, close_tag: Byte
+    ) raises DeserializationError {depth, mut sink}:
         # An empty container never pushes a `_Scope` (there is nothing to
         # recurse into), but it is still one level deeper than its parent,
         # so it must be checked against the same limit as `push_scope` —
@@ -345,7 +350,9 @@ def _walk_tape_from_index[
         sink.tape[open_idx] = _pack_container_open(open_tag, len(sink.tape), 0)
 
     @always_inline
-    def push_scope(is_object: Bool) raises DeserializationError {mut depth, mut sink, mut stack}:
+    def push_scope(
+        is_object: Bool,
+    ) raises DeserializationError {mut depth, mut stack, mut sink}:
         if unlikely(depth >= options.max_depth):
             raise too_deep()
         var dup_base: UInt32 = 0
@@ -358,7 +365,9 @@ def _walk_tape_from_index[
         depth += 1
 
     @always_inline
-    def visit_key(off: Int) raises DeserializationError {mut visit_string, mut sink, imm stack, imm depth}:
+    def visit_key(
+        off: Int,
+    ) raises DeserializationError {visit_string, mut sink, stack, depth}:
         var arena_off = visit_string(off)
         comptime if strict_dups:
             _push_and_check_key(

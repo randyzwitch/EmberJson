@@ -438,7 +438,7 @@ def _tape_to_value(doc: Document, idx: Int, out v: Value) raises:
     var t = _tag_of(word)
     if t == TapeTag.STRING:
         v = String(
-            _arena_slice[ImmutAnyOrigin](doc._strings, Int(_payload_of(word)))
+            _arena_slice[ImmAnyOrigin](doc._strings, Int(_payload_of(word)))
         )
     elif t == TapeTag.INT64:
         v = bitcast[DType.int64](doc._tape[idx + 1])
@@ -466,7 +466,7 @@ def _tape_to_value(doc: Document, idx: Int, out v: Value) raises:
         var k = idx + 1
         while k < close:
             var key = String(
-                _arena_slice[ImmutAnyOrigin](
+                _arena_slice[ImmAnyOrigin](
                     doc._strings, Int(_payload_of(doc._tape[k]))
                 )
             )
@@ -483,9 +483,7 @@ def _tape_to_value(doc: Document, idx: Int, out v: Value) raises:
 
 
 def _write_arena_string(doc: Document, off: Int, mut writer: Some[Writer]):
-    write_escaped_string(
-        _arena_slice[ImmutAnyOrigin](doc._strings, off), writer
-    )
+    write_escaped_string(_arena_slice[ImmAnyOrigin](doc._strings, off), writer)
 
 
 def _write_tape_value(doc: Document, idx: Int, mut writer: Some[Writer]) -> Int:

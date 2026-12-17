@@ -1,4 +1,3 @@
-# Modified for dataframe_mojo: Mojo 1.3 nightly origin compatibility.
 from std.bit import count_trailing_zeros
 from std.memory.unsafe import pack_bits
 from .constants import ` `, `\n`, `\t`, `\r`, `\b`, `\f`, `"`, `\\`
@@ -187,10 +186,13 @@ struct PaddedBuffer(Movable):
         self._len = n
 
     @always_inline
-    def span(ref self) -> ByteView[type_of(self._data.unsafe_ptr()).origin]:
+    def span(ref self) -> ByteView[origin_of(self._data)]:
         """The logical input: `len` bytes, with readable NUL padding after."""
-        return Span[Byte, type_of(self._data.unsafe_ptr()).origin](
-            unsafe_ptr=self._data.unsafe_ptr(), length=self._len
+        return Span[Byte, origin_of(self._data)](
+            unsafe_ptr=self._data.unsafe_ptr().unsafe_origin_cast[
+                origin_of(self._data)
+            ](),
+            length=self._len,
         )
 
 
@@ -240,11 +242,6 @@ def to_string(var i: UInt32) -> String:
     return to_string(
         Pointer(to=i).unsafe_bitcast[Byte]().unsafe_load[width=4]()
     )
-
-
-def constrain_json_type[T: Copyable]():
-    comptime valid = T == Int64 or T == UInt64 or T == Float64 or T == String or T == Bool or T == Object or T == Array or T == Null
-    comptime assert valid, "Invalid type for JSON"
 
 
 @always_inline
@@ -331,9 +328,7 @@ def write_escaped_string(s: StringSpan, mut writer: Some[Writer]):
         var c = ptr[unsafe_offset=i]
         if c == `"` or c == `\\` or c < 32:
             if i > start:
-                writer.write_string(
-                    StringSpan(unsafe_from_utf8=bytes[start:i])
-                )
+                writer.write_string(StringSpan(unsafe_from_utf8=bytes[start:i]))
             start = i + 1
             _handle_escape(c, writer)
         i += 1

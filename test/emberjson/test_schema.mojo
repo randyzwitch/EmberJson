@@ -136,22 +136,24 @@ def test_coerce_rejects_out_of_range() raises:
         _ = coerce_int(u64_max)
     with assert_raises(contains="an integer"):
         _ = coerce_int(huge)
-    assert_equal(coerce_float(u64_max), Float64(UInt64.MAX))
+    assert_equal(coerce_float(u64_max), Float64(UInt64.max))
     # The in-range extremes still convert.
-    assert_equal(coerce_uint(u64_max), UInt64.MAX)
-    assert_equal(coerce_int(i64_min), Int64.MIN)
+    assert_equal(coerce_uint(u64_max), UInt64.max)
+    assert_equal(coerce_int(i64_min), Int64.min)
 
 
 def coerce_bool_or_number(v: Value) raises -> Int:
-    if v.is_int():
-        return Int(v.int())
-    elif v.is_string():
-        return Int(v.string())
-    elif v.is_float():
-        return Int(v.float())
-    elif v.is_bool():
-        return Int(v.bool())
-    raise Error("Invalid value")
+    match v:
+        case .int(i):
+            return Int(i)
+        case .string(ref s):
+            return Int(s)
+        case .float(f):
+            return Int(f)
+        case .bool(b):
+            return Int(b)
+        case _:
+            raise Error("Invalid value")
 
 
 @fieldwise_init
