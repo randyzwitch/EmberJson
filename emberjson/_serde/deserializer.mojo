@@ -105,7 +105,7 @@ from std.collections.string.string_span import get_static_string
 # `EmberJsonCursor.token_error`).
 
 comptime _CursorAt[origin: ImmOrigin, options: ParseOptions] = Pointer[
-    EmberJsonCursor[origin, options], ImmutAnyOrigin
+    EmberJsonCursor[origin, options], ImmAnyOrigin
 ]
 
 
@@ -310,7 +310,7 @@ struct EmberJsonCursor[
     var inline: Bool
     # Ascending offsets of every backslash; `bs_i` indexes the first one
     # the (monotonic) string reads have not yet passed, `next_bs` is its
-    # offset (`Int.MAX` once none remain).
+    # offset (`Int.max` once none remain).
     var backslashes: List[UInt32]
     var bs_i: Int
     var next_bs: Int
@@ -318,12 +318,6 @@ struct EmberJsonCursor[
     # entries, and `positions[n]` is the sentinel slot.
     var i: Int
     var n: Int
-
-    def __init__(
-        out self: EmberJsonCursor[Self.origin, Self.options],
-        ref[Self.origin] s: String,
-    ):
-        self = Self(StringSpan(s).as_bytes())
 
     def __init__(out self, s: StringSpan[Self.origin]):
         self = Self(s.as_bytes())
@@ -576,9 +570,9 @@ struct EmberJsonCursor[
         scalar readers do: the index marks only where a scalar STARTS, so a
         tail glued to one (`12x`) has no entry and nothing else sees it. An
         entry right at `end_off` is a structural the next read validates,
-        so the bytes are loaded only when none is there. A byte after a
+        so the bytes are loaded only when none is there. (A byte after a
         string or container is left to the next read: it is only glued to
-        a scalar."""
+        a scalar.)"""
         while self.i < self.n and self.peek_off() < end_off:
             self.advance()
         if self.peek_off() != end_off and self.p.data.dist() > 0:

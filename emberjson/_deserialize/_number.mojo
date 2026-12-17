@@ -232,8 +232,6 @@ def _scan_integer_part[
             past three digits, and the fraction's wide read then starts
             sooner. Only the speed differs, never what is accepted.
         sse: See `ingest_digits`.
-        validate_only: Skip the digits (`skip_digits`) rather than read
-            them, so the returned `i` is meaningless.
     """
     var start = p.p
     var neg = p.unsafe_get() == `-`
@@ -400,7 +398,7 @@ def try_parse_raw_number[
         return True
     comptime MIN_ABS = UInt64(1) << 63
     if n.neg:
-        # Past Int64.MIN it is a Float64, which the general scan builds.
+        # Past Int64.min it is a Float64, which the general scan builds.
         if unlikely(n.i > MIN_ABS):
             return False
         r = RawNumber(RawNumber.INT64, ~n.i + 1)
@@ -426,7 +424,7 @@ def _parse_raw_number_general[
 
     # `n.i` is exact up to 19 digits. At 20, a positive number starting
     # with `1` lies in [10^19, 2*10^19): below 2^64 it is exactly `i`,
-    # which then exceeds Int64.MAX; at or above 2^64 it wrapped to below
+    # which then exceeds Int64.max; at or above 2^64 it wrapped to below
     # 2*10^19 - 2^64 < 2^63.
     var longest_digit_count = select(n.neg, 19, 20)
     comptime SIGNED_OVERFLOW = UInt64(Int64.max)

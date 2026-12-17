@@ -1,4 +1,3 @@
-# Modified for dataframe_mojo: Mojo 1.3 nightly API compatibility.
 """Stage-1 indexer: the chunk loop that emits structural character positions.
 
 Ported from simdjson. `structural_index` walks the input 64 bytes
@@ -152,17 +151,11 @@ def _structural_index[
             64-byte chunks may always be loaded. Otherwise the final
             partial chunk is staged through a zeroed stack buffer and the
             input is never read past `input_len`.
-        with_flags: Also record every backslash offset in `backslashes`
-            and set `INDEX_HAS_BACKSLASH` in `flags` when there is one.
-        o: Origin of `out_ptr`.
 
     Args:
         ptr: Start of the JSON input.
         input_len: Length of the JSON input in bytes.
         out_ptr: The output buffer.
-        backslashes: Receives the ascending offset of every backslash,
-            when `with_flags` is set.
-        flags: Receives the `INDEX_*` bits, when `with_flags` is set.
     """
     comptime if _X86_STAGE1:
         # The interpreter takes the loop below: its kernels all have
@@ -189,7 +182,7 @@ def _structural_index[
     var write_pos = 0
 
     @always_inline("nodebug")
-    def emit(base_idx: UInt32, bits: UInt64) {mut write_pos, imm out_ptr}:
+    def emit(base_idx: UInt32, bits: UInt64) {mut write_pos, out_ptr}:
         """Writes the offset of each set bit into `positions`.
 
         Four unconditional slots, then pairs (simdjson #2869: typical
@@ -403,7 +396,7 @@ def _structural_index_x86[
     )
 
     @always_inline("nodebug")
-    def emit(base_idx: UInt32, bits: UInt64) {imm offsets, mut out}:
+    def emit(base_idx: UInt32, bits: UInt64) {offsets, mut out}:
         var base = SIMD[DType.uint32, 8](base_idx)
         comptime for j in range(8):
             var byte = Int((bits >> UInt64(8 * j)) & 0xFF)
@@ -414,7 +407,16 @@ def _structural_index_x86[
             out = out.unsafe_offset(Int(pop_count(UInt8(byte))))
 
     @always_inline("nodebug")
-    def step(input: SimdInput, base_idx: UInt32) {mut escape_scanner, mut string_scanner, mut backslashes, mut prev_structurals, mut prev_scalar_carry, mut emit}:
+    def step(
+        input: SimdInput, base_idx: UInt32
+    ) {
+        mut escape_scanner,
+        mut string_scanner,
+        mut backslashes,
+        mut prev_structurals,
+        mut prev_scalar_carry,
+        emit,
+    }:
         var block = classify(input)
         var backslash = input.eq(UInt8(0x5C))
         var all_quotes = input.eq(UInt8(0x22))

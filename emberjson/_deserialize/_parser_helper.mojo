@@ -1,4 +1,3 @@
-# Modified for dataframe_mojo: Mojo 1.3 nightly API compatibility.
 from emberjson.utils import (
     BytePtr,
     CheckedPointer,
@@ -267,8 +266,8 @@ def value_error(
 def check_string_body(p: BytePtr, n: Int) raises DeserializationError:
     """Raises the first error in the `n` string-body bytes at `p`, in the
     order `Parser.scan_string` meets them: a backslash followed by no
-    escape name, or a raw control byte. A backslash on the last byte is
-    left to the caller, whose `n` ends before its escape name.
+    escape name, or a raw control byte. (A backslash on the last byte is
+    left to the caller, whose `n` ends before its escape name.)
 
     For walkers whose fast checks only learn that a string is bad -- an
     index that never closes it, a control byte somewhere inside -- so
@@ -451,7 +450,9 @@ def copy_to_string[
     """
     var length = ptr_dist(start, end)
 
-    def decode_escaped() raises DeserializationError {imm length, imm start, imm end, imm first_escape} -> String:
+    def decode_escaped() raises DeserializationError {
+        length, start, end, first_escape
+    } -> String:
         # This will usually slightly overallocate if the string contains
         # escaped unicode
         var dest = List[UInt8](capacity=length)
@@ -487,12 +488,12 @@ def copy_to_string[
                         handle_unicode_codepoint(p, dest, end)
                     else:
                         dest.append(decode_escape(c))
-        return String(unsafe_from_utf8=dest)
+        return String(unsafe_from_utf8=dest^)
 
     comptime if not ignore_unicode:
         if found_escaped:
             return decode_escaped()
-    # A sized copy: `String(StringSlice)` resolves to the variadic `Writable`
+    # A sized copy: `String(StringSpan)` resolves to the variadic `Writable`
     # constructor, which measures, then writes through a staging buffer.
     var s = String(unsafe_uninit_length=length)
     # Fresh and unique, so its buffer (inline or heap) is ours to write.
